@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Thanh toán</title>
+</head>
+<body>
+  <h2>Thanh toán</h2>
+  <label>Số điện thoại:</label>
+  <input type="text" id="phoneInput" placeholder="Nhập số điện thoại" required>
+  <br>
+  <label>Địa chỉ giao hàng:</label>
+  <input type="text" id="addressInput" placeholder="Nhập địa chỉ" required>
+  <br>
+  <button id="checkoutBtn">Thanh toán</button>
+
+  <script>
+    document.getElementById('checkoutBtn').addEventListener('click', async () => {
+      const phone = document.getElementById('phoneInput').value;
+      const address = document.getElementById('addressInput').value;
+
+      if(!phone || !address){
+        alert('Vui lòng nhập đầy đủ số điện thoại và địa chỉ!');
+        return;
+      }
+
+      // Lấy giỏ hàng từ Cart Web App
+      const cartRes = await fetch('https://script.google.com/macros/s/AKfycbwCVI68nG3hBr4spV2V7vbahoUrpjpuGY5OZd2q4zSq_t2sdHp6pKd1rSNZv1SX7gEm/exec?action=getCart');
+      const cartItems = await cartRes.json();
+
+      // Gửi từng sản phẩm vào OrderHistory Web App
+      for(let item of cartItems){
+        await fetch('https://script.google.com/macros/s/AKfycbwLe9bet9Y5N5oBgivgTf-orylGC2Te9DmMb0wUopKekeNBkATcHGp5DyLJiSC2shfA/exec', {
+          method: 'POST',
+          body: JSON.stringify({
+            Name: item.Name,
+            Size: item.Size,
+            Price: item.Price,
+            Quantity: item.Quantity,
+            Phone: phone,
+            Address: address
+          }),
+          headers: {'Content-Type':'application/json'}
+        });
+      }
+
+      // Xóa giỏ hàng
+      await fetch('https://script.google.com/macros/s/AKfycbwCVI68nG3hBr4spV2V7vbahoUrpjpuGY5OZd2q4zSq_t2sdHp6pKd1rSNZv1SX7gEm/exec', {
+        method: 'POST',
+        body: JSON.stringify({action:'clearCart'}),
+        headers: {'Content-Type':'application/json'}
+      });
+
+      alert('Thanh toán thành công! Đơn hàng đã được lưu.');
+      location.reload();
+    });
+  </script>
+</body>
+</html>
